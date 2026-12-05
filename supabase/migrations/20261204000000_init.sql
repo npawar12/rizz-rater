@@ -1,4 +1,5 @@
--- Rizz Rater schema. Paste into Supabase: Dashboard -> SQL Editor -> New query -> Run.
+-- Rizz Rater schema. Applied automatically by the Supabase GitHub integration,
+-- or paste into Supabase: Dashboard -> SQL Editor -> New query -> Run.
 -- Safe to re-run.
 
 create table if not exists public.users (

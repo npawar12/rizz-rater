@@ -22,7 +22,7 @@ Locally, data is saved to `data/db.json` (git-ignored). Set `PORT` to change the
 | Env vars set | Storage used |
 |---|---|
 | none | local JSON file (`data/db.json`) |
-| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Supabase Postgres |
+| `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or the Vercel-integration names) | Supabase Postgres |
 
 ## Deploy (GitHub → Supabase → Vercel)
 
@@ -36,7 +36,7 @@ rizz.js              scoring engine
 store.js             storage: file store + Supabase store (REST over fetch)
 api/index.js         Vercel serverless entry
 vercel.json          Vercel config (static from public/, /api/* -> function)
-supabase/schema.sql  tables + RLS for Supabase
+supabase/migrations/ tables + RLS for Supabase
 public/              frontend (index.html, style.css, app.js)
 test/                node:test suites
 ```

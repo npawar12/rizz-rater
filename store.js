@@ -138,9 +138,10 @@ function createSupabaseStore(url, serviceKey, fetchImpl = fetch) {
 }
 
 function createStore(env = process.env, defaultDataDir) {
-  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-    return createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
-  }
+  // Names set by hand, or automatically by the Supabase <-> Vercel integration.
+  const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY;
+  if (url && key) return createSupabaseStore(url, key);
   if (env.VERCEL) {
     throw new Error("Running on Vercel without SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY. See DEPLOY.md.");
   }
