@@ -25,7 +25,7 @@ Pick **one** of these:
 
 - **Supabase GitHub integration (automatic):** Supabase dashboard → your project → **Project Settings → Integrations → GitHub** → connect `npawar12/rizz-rater`, Supabase directory `supabase`, production branch `main`, and turn on **Deploy to production**. It applies `supabase/migrations/20261204000000_init.sql` on the next push to `main` (any commit triggers it).
 - **Manual (30 seconds):** Supabase dashboard → **SQL Editor** → **New query** → paste the full contents of [`supabase/migrations/20261204000000_init.sql`](supabase/migrations/20261204000000_init.sql) → **Run**.
-  Expect `Success. No rows returned`. Table Editor then shows `users`, `sessions`, `ratings`.
+  Expect `Success. No rows returned`. Table Editor then shows `ratings`.
 
 ### 4. Redeploy and check
 1. Vercel → **Deployments** → latest → **⋯ → Redeploy** (needed so the new env vars apply).
