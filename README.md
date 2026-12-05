@@ -37,6 +37,6 @@ store.js             storage: file store + Supabase store (REST over fetch)
 api/index.js         Vercel serverless entry
 vercel.json          Vercel config (static from public/, /api/* -> function)
 supabase/migrations/ tables + RLS for Supabase
-public/              frontend (index.html, style.css, app.js)
+public/              frontend (index.html, style.css, client.js)
 test/                node:test suites
 ```
