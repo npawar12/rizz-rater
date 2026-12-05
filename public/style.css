@@ -28,9 +28,9 @@ h1 span {
   background: linear-gradient(90deg, var(--pink), var(--purple));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-#userbar { display: flex; align-items: center; gap: 12px; color: var(--muted); }
-#userbar b { color: var(--text); }
-#userbar[hidden] { display: none; }
+
+
+
 
 main {
   max-width: 1000px; margin: 0 auto; padding: 16px;
@@ -61,7 +61,6 @@ button:hover { transform: translateY(-1px); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .5; cursor: wait; }
 button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); padding: 7px 12px; font-weight: 500; }
-#authForm button { width: 100%; }
 
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .row .sub { margin: 0; }

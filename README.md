@@ -2,9 +2,9 @@
 
 Drop your best pickup line, get a (very scientific) rizz score from 0–100, and fight for a spot on the shared leaderboards.
 
-- **Accounts**: sign up / log in, scrypt-hashed passwords, HttpOnly session cookies
+- **No login**: type your name + a line and go (name is remembered on your device)
 - **Rizz engine**: deterministic scoring (the same line can't be re-rolled), tier, verdict, and a score breakdown
-- **Leaderboards**: Top Rizzlers (each user's best line), Hall of Shame (worst lines), My Lines
+- **Leaderboards**: Top Rizzlers (each name's best line), Hall of Shame (worst lines), Latest (live feed)
 - **Animated gauge + confetti** for 80+
 - **Zero dependencies**: plain Node.js, no `npm install` needed
 

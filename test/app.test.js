@@ -37,7 +37,4 @@ test("score is clamped to 0..100", () => {
   }
 });
 
-require("./api-scenario")("file store", {
-  server,
-  inspectRaw: () => JSON.parse(fs.readFileSync(path.join(tmp, "db.json"), "utf8")),
-});
+require("./api-scenario")("file store", { server });

@@ -29,9 +29,9 @@ Pick **one** of these:
 
 ### 4. Redeploy and check
 1. Vercel → **Deployments** → latest → **⋯ → Redeploy** (needed so the new env vars apply).
-2. Open your `https://rizz-rater-xxxx.vercel.app` URL, sign up, and rate a line.
+2. Open your `https://rizz-rater-xxxx.vercel.app` URL, enter a name, and rate a line.
 3. Supabase → **Table Editor → ratings**: your line should be there.
-4. Open an incognito window, make a second account, and check both show on the leaderboard.
+4. Open an incognito window, rate as a second name, and check both show on the leaderboard.
 
 ---
 
@@ -67,9 +67,7 @@ The startup log should say `storage: supabase`.
 | Symptom | Fix |
 |---|---|
 | Every API call returns `Server error` | Env vars missing in Vercel, or you didn't redeploy after adding them. See Vercel → Deployments → Functions logs. |
-| Log says `relation "public.users" does not exist` | Tables not created. Do step 3. |
+| Log says `relation "public.ratings" does not exist` | Tables not created. Do step 3. |
 | Log says `Invalid API key` | That's the anon/publishable key. Use the service_role / secret key. |
 | Top Rizzlers empty but ratings exist | The `top_rizzlers` view is missing. Re-run the migration SQL (safe to re-run). |
 
-Notes: the "slow down" rate limit is in-memory per instance (best-effort on Vercel). Expired sessions are rejected. Clean them up with
-`delete from sessions where expires_at < now();`

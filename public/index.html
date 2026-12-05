@@ -11,33 +11,14 @@
 
 <header>
   <h1>Rizz<span>Rater</span></h1>
-  <div id="userbar" hidden>
-    <span>Logged in as <b id="who"></b></span>
-    <button id="logout" class="ghost">Log out</button>
-  </div>
 </header>
 
 <main>
-  <!-- AUTH -->
-  <section id="auth" class="card" hidden>
-    <h2>Prove your rizz</h2>
-    <p class="sub">Make an account to get rated and climb the leaderboard.</p>
-    <div class="tabs" role="tablist">
-      <button class="tab active" data-mode="login">Log in</button>
-      <button class="tab" data-mode="signup">Sign up</button>
-    </div>
-    <form id="authForm" autocomplete="on">
-      <input id="username" name="username" placeholder="Username" autocomplete="username" required maxlength="20">
-      <input id="password" name="password" type="password" placeholder="Password" autocomplete="current-password" required maxlength="100">
-      <button type="submit" id="authBtn">Log in</button>
-      <p id="authErr" class="err" role="alert"></p>
-    </form>
-  </section>
-
   <!-- RATER -->
-  <section id="rater" class="card" hidden>
+  <section id="rater" class="card">
     <h2>Drop your best line</h2>
     <form id="rateForm">
+      <input id="name" maxlength="20" placeholder="Your name" autocomplete="nickname">
       <textarea id="line" maxlength="200" rows="3" placeholder="Are you a parking ticket? Because you've got FINE written all over you."></textarea>
       <div class="row">
         <span id="count" class="sub">0/200</span>
@@ -75,7 +56,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" data-board="top">Top Rizzlers</button>
       <button class="tab" data-board="shame">Hall of Shame</button>
-      <button class="tab" data-board="mine">My Lines</button>
+      <button class="tab" data-board="latest">Latest</button>
     </div>
     <ol id="boardList" class="boardList"></ol>
     <p id="boardEmpty" class="sub" hidden>Nothing here yet. Be the first.</p>

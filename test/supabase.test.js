@@ -9,11 +9,8 @@ process.env.SUPABASE_URL = FAKE_URL;
 process.env.SUPABASE_SERVICE_ROLE_KEY = KEY;
 delete process.env.DATA_DIR;
 
-const tables = { users: [], sessions: [], ratings: [] };
-const PKS = { users: "key", sessions: "token_hash", ratings: "id" };
+const tables = { ratings: [] };
 const ALLOWED = {
-  users: ["key", "display", "salt", "hash"],
-  sessions: ["token_hash", "username", "expires_at"],
   ratings: ["username", "line", "score", "tier", "verdict"],
 };
 let nextId = 1;
@@ -21,8 +18,9 @@ let nextId = 1;
 function topRizzlers() {
   const best = new Map();
   for (const r of tables.ratings) {
-    const cur = best.get(r.username);
-    if (!cur || r.score > cur.score) best.set(r.username, r);
+    const k = r.username.toLowerCase();
+    const cur = best.get(k);
+    if (!cur || r.score > cur.score) best.set(k, r);
   }
   return [...best.values()];
 }
@@ -40,9 +38,6 @@ function fakePostgrest(url, init) {
     assert.ok(tables[table], `insert into unknown table ${table}`);
     const row = JSON.parse(init.body);
     for (const k of Object.keys(row)) assert.ok(ALLOWED[table].includes(k), `unknown column ${table}.${k}`);
-    const pk = PKS[table];
-    if (pk !== "id" && tables[table].some((r) => r[pk] === row[pk]))
-      return json(409, { code: "23505", message: "duplicate key value violates unique constraint" });
     tables[table].push({ ...row, id: nextId++, created_at: new Date(Date.now() + nextId).toISOString() });
     return json(201);
   }
@@ -85,4 +80,4 @@ globalThis.fetch = async (url, init = {}) =>
   String(url).startsWith(FAKE_URL) ? fakePostgrest(String(url), init) : realFetch(url, init);
 
 const { server } = require("../server");
-require("./api-scenario")("supabase store", { server, inspectRaw: () => tables });
+require("./api-scenario")("supabase store", { server });

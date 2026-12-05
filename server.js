@@ -1,58 +1,22 @@
-// Rizz Rater — zero-dependency Node server (auth + leaderboards + rating).
+// Rizz Rater — zero-dependency Node server (rating + shared leaderboards, no login).
 // Runs locally with `node server.js`, or on Vercel via api/index.js.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
 const { rateLine } = require("./rizz");
 const { createStore } = require("./store");
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RATE_COOLDOWN_MS = 1500;
 const MAX_BODY = 4096;
-const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
+// Display names: 1-20 chars of letters, numbers, spaces, _ . ' - (any language)
+const NAME_RE = /^[\p{L}\p{N}_ .'-]{1,20}$/u;
 
 let store; // created lazily so a config error becomes a clean API error, not a crash
 function getStore() {
   if (!store) store = createStore(process.env, path.join(__dirname, "data"));
   return store;
-}
-
-// ---------- auth helpers ----------
-function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
-  return { salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") };
-}
-function verifyPassword(password, user) {
-  const { hash } = hashPassword(password, user.salt);
-  return crypto.timingSafeEqual(Buffer.from(hash, "hex"), Buffer.from(user.hash, "hex"));
-}
-// Only a hash of the session token is stored, so a leaked DB can't be used to hijack sessions.
-const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
-
-function parseCookies(req) {
-  const out = {};
-  for (const part of (req.headers.cookie || "").split(";")) {
-    const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
-  }
-  return out;
-}
-async function currentUser(req) {
-  const token = parseCookies(req).sid;
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
-  const s = await getStore().getSession(hashToken(token));
-  if (!s) return null;
-  if (s.expiresAt < Date.now()) {
-    await getStore().deleteSession(hashToken(token));
-    return null;
-  }
-  return s.username;
-}
-function sessionCookie(req, token, maxAgeSec) {
-  const secure = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
-  return `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}${secure}`;
 }
 
 // ---------- http helpers ----------
@@ -101,69 +65,37 @@ function serveStatic(req, res) {
     res.end(data);
   });
 }
+function clientIp(req) {
+  return String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "local").split(",")[0].trim();
+}
 
 // ---------- routes ----------
 const lastRate = new Map();
 
 async function handleApi(req, res) {
   const route = `${req.method} ${req.url.split("?")[0]}`;
-  const db = getStore();
-
-  if (route === "POST /api/signup" || route === "POST /api/login") {
-    const { username, password } = await readJson(req);
-    if (typeof username !== "string" || typeof password !== "string")
-      return send(res, 400, { error: "Username and password required" });
-    const key = username.toLowerCase();
-    let display;
-
-    if (route === "POST /api/signup") {
-      if (!USERNAME_RE.test(username))
-        return send(res, 400, { error: "Username: 3-20 letters, numbers or _" });
-      if (password.length < 6 || password.length > 100)
-        return send(res, 400, { error: "Password must be 6-100 characters" });
-      if (!(await db.createUser({ key, display: username, ...hashPassword(password) })))
-        return send(res, 409, { error: "Username taken" });
-      display = username;
-    } else {
-      const user = USERNAME_RE.test(username) ? await db.getUser(key) : null;
-      if (!user || password.length > 100 || !verifyPassword(password, user))
-        return send(res, 401, { error: "Wrong username or password" });
-      display = user.display;
-    }
-    const token = crypto.randomBytes(32).toString("hex");
-    await db.createSession(hashToken(token), display, Date.now() + SESSION_TTL_MS);
-    return send(res, 200, { username: display }, {
-      "Set-Cookie": sessionCookie(req, token, SESSION_TTL_MS / 1000),
-    });
-  }
-
-  if (route === "POST /api/logout") {
-    const token = parseCookies(req).sid;
-    if (token && /^[a-f0-9]{64}$/.test(token)) await db.deleteSession(hashToken(token));
-    return send(res, 200, { ok: true }, { "Set-Cookie": sessionCookie(req, "", 0) });
-  }
-
-  if (route === "GET /api/me") {
-    return send(res, 200, { username: await currentUser(req) });
-  }
 
   if (route === "GET /api/leaderboard") {
-    return send(res, 200, await db.leaderboards(await currentUser(req)));
+    return send(res, 200, await getStore().leaderboards());
   }
 
   if (route === "POST /api/rate") {
-    const username = await currentUser(req);
-    if (!username) return send(res, 401, { error: "Log in to rate your rizz" });
-    const now = Date.now();
-    if (now - (lastRate.get(username) || 0) < RATE_COOLDOWN_MS)
-      return send(res, 429, { error: "Slow down, Casanova" });
-    const { line } = await readJson(req);
-    if (typeof line !== "string" || !line.trim()) return send(res, 400, { error: "Type a line first" });
-    if (line.length > 200) return send(res, 400, { error: "Max 200 characters" });
-    lastRate.set(username, now);
+    const { name, line } = await readJson(req);
+    const cleanName = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+    const cleanLine = typeof line === "string" ? line.trim() : "";
+    if (!NAME_RE.test(cleanName))
+      return send(res, 400, { error: "Name: 1-20 letters, numbers, spaces or _ . ' -" });
+    if (!cleanLine) return send(res, 400, { error: "Type a line first" });
+    if (cleanLine.length > 200) return send(res, 400, { error: "Max 200 characters" });
 
-    const result = rateLine(line.trim());
-    await db.addRating({ username, line: line.trim(), ...result });
+    const ip = clientIp(req);
+    const now = Date.now();
+    if (now - (lastRate.get(ip) || 0) < RATE_COOLDOWN_MS) return send(res, 429, { error: "Slow down, Casanova" });
+    lastRate.set(ip, now);
+    if (lastRate.size > 5000) lastRate.clear(); // keep memory bounded
+
+    const result = rateLine(cleanLine);
+    await getStore().addRating({ username: cleanName, line: cleanLine, ...result });
     return send(res, 200, result);
   }
 

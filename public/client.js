@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id);
-let authMode = "login";
 let boardTab = "top";
-let boardData = { top: [], shame: [], mine: [] };
+let boardData = { top: [], shame: [], latest: [] };
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -15,52 +14,14 @@ async function api(path, body) {
   return data;
 }
 
-// ---------- auth ----------
-function showUser(username) {
-  $("auth").hidden = !!username;
-  $("rater").hidden = !username;
-  $("userbar").hidden = !username;
-  $("who").textContent = username || "";
-  if (!username) {
-    $("result").hidden = true;
-    $("username").focus();
-  }
-  renderBoard();
-}
-
-document.querySelectorAll("[data-mode]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    authMode = btn.dataset.mode;
-    document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b === btn));
-    $("authBtn").textContent = authMode === "login" ? "Log in" : "Create account";
-    $("password").autocomplete = authMode === "login" ? "current-password" : "new-password";
-    $("authErr").textContent = "";
-  })
-);
-
-$("authForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  $("authErr").textContent = "";
-  $("authBtn").disabled = true;
+// ---------- name (remembered on this device) ----------
+try {
+  $("name").value = localStorage.getItem("rizzName") || "";
+} catch {}
+$("name").addEventListener("change", () => {
   try {
-    const { username } = await api(`/api/${authMode}`, {
-      username: $("username").value.trim(),
-      password: $("password").value,
-    });
-    $("password").value = "";
-    showUser(username);
-    loadBoard();
-  } catch (err) {
-    $("authErr").textContent = err.message;
-  } finally {
-    $("authBtn").disabled = false;
-  }
-});
-
-$("logout").addEventListener("click", async () => {
-  await api("/api/logout", {}).catch(() => {});
-  showUser(null);
-  loadBoard();
+    localStorage.setItem("rizzName", $("name").value.trim());
+  } catch {}
 });
 
 // ---------- rating ----------
@@ -77,19 +38,25 @@ $("line").addEventListener("keydown", (e) => {
 $("rateForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("rateErr").textContent = "";
+  const name = $("name").value.trim();
   const line = $("line").value.trim();
+  if (!name) {
+    $("rateErr").textContent = "Enter your name first";
+    $("name").focus();
+    return;
+  }
   if (!line) {
     $("rateErr").textContent = "Type a line first";
     return;
   }
   $("rateBtn").disabled = true;
   try {
-    const result = await api("/api/rate", { line });
+    const result = await api("/api/rate", { name, line });
+    try { localStorage.setItem("rizzName", name); } catch {}
     showResult(result);
     loadBoard();
   } catch (err) {
     $("rateErr").textContent = err.message;
-    if (err.message.startsWith("Log in")) showUser(null);
   } finally {
     setTimeout(() => ($("rateBtn").disabled = false), 1500);
   }
@@ -171,8 +138,6 @@ function renderBoard() {
     list.append(li);
   }
   $("boardEmpty").hidden = rows.length > 0;
-  $("boardEmpty").textContent =
-    boardTab === "mine" && $("rater").hidden ? "Log in to see your lines." : "Nothing here yet. Be the first.";
 }
 
 // ---------- confetti ----------
@@ -213,8 +178,5 @@ function confetti() {
 }
 
 // ---------- boot ----------
-api("/api/me")
-  .then(({ username }) => showUser(username))
-  .catch(() => showUser(null));
 loadBoard();
-setInterval(loadBoard, 10000);
+setInterval(loadBoard, 5000);
